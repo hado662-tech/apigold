@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Giá Vàng</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .price-card { border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 8px; }
+        .source-name { font-weight: bold; color: #d32f2f; margin-bottom: 10px; display: block; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+        .loading { color: #666; font-style: italic; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Cập Nhật Giá Vàng</h1>
+    <div id="status" class="loading">Đang tải dữ liệu...</div>
+    <div id="container"></div>
+
+    <script>
+        // THAY ĐỔI URL NÀY BẰNG URL VERCEL CỦA BẠN SAU KHI DEPLOY
+        // Ví dụ: https://gold-crawler.vercel.app/api/gold-prices
+        const API_URL = 'http://localhost:3000/api/gold-prices'; 
+
+        async function fetchPrices() {
+            const statusEl = document.getElementById('status');
+            const containerEl = document.getElementById('container');
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Không thể kết nối API');
+                
+                const json = await response.json();
+                statusEl.innerText = `Cập nhật lúc: ${new Date(json.timestamp).toLocaleString('vi-VN')}`;
+                statusEl.className = '';
+
+                containerEl.innerHTML = ''; // Clear cũ
+
+                json.data.forEach(source => {
+                    const card = document.createElement('div');
+                    card.className = 'price-card';
+                    
+                    let content = `<span class="source-name">${source.source}</span>`;
+                    
+                    if (source.error) {
+                        content += `<p class="error">Lỗi: ${source.error}</p>`;
+                    } else if (source.data.length === 0) {
+                        content += `<p>Không có dữ liệu</p>`;
+                    } else {
+                        content += `
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Loại Vàng</th>
+                                        <th>Mua vào</th>
+                                        <th>Bán ra</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                        `;
+                        
+                        source.data.forEach(item => {
+                            content += `
+                                <tr>
+                                    <td>${item.name}</td>
+                                    <td>${item.buy.toLocaleString()}</td>
+                                    <td>${item.sell.toLocaleString()}</td>
+                                </tr>
+                            `;
+                        });
+                        
+                        content += `</tbody></table>`;
+                    }
+                    
+                    card.innerHTML = content;
+                    containerEl.appendChild(card);
+                });
+
+            } catch (err) {
+                statusEl.innerText = 'Lỗi khi tải dữ liệu: ' + err.message;
+                statusEl.className = 'error';
+            }
+        }
+
+        // Gọi hàm khi trang tải xong
+        fetchPrices();
+    </script>
+</body>
+</html>
